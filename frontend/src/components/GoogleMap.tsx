@@ -8,6 +8,7 @@ interface GoogleMapProps {
     selectedPlace: SelectedPlace | null;
     nearbyPlaces: NearbyPlace[];
     selectedBusiness: NearbyPlace | null;
+    radius?: number;
     onMarkerClick?: (place: NearbyPlace) => void;
 }
 
@@ -18,6 +19,7 @@ export function GoogleMap({
     selectedPlace,
     nearbyPlaces,
     selectedBusiness,
+    radius = 800,
     onMarkerClick,
 }: GoogleMapProps) {
     const mapRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export function GoogleMap({
     const markersRef = useRef<any[]>([]);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selectedMarkerRef = useRef<any>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const circleRef = useRef<any>(null);
 
     // Initialize map
     useEffect(() => {
@@ -49,7 +53,7 @@ export function GoogleMap({
         });
     }, [isLoaded]);
 
-    // Update center when selectedPlace changes
+    // Update center, marker and circle when selectedPlace changes
     useEffect(() => {
         if (!mapInstanceRef.current || !selectedPlace) return;
 
@@ -61,8 +65,12 @@ export function GoogleMap({
             lat: selectedPlace.lat,
             lng: selectedPlace.lng,
         });
-        mapInstanceRef.current.setZoom(15);
 
+        // Adjust zoom based on radius
+        const zoomLevel = radius <= 400 ? 16 : radius <= 800 ? 15 : radius <= 1500 ? 14 : 13;
+        mapInstanceRef.current.setZoom(zoomLevel);
+
+        // Clear and recreate selected marker
         if (selectedMarkerRef.current) {
             selectedMarkerRef.current.setMap(null);
         }
@@ -74,8 +82,38 @@ export function GoogleMap({
             icon: {
                 url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
             },
+            zIndex: 1000, // Keep on top
         });
-    }, [selectedPlace]);
+
+        // Clear and recreate radius circle
+        if (circleRef.current) {
+            circleRef.current.setMap(null);
+        }
+
+        circleRef.current = new googleMaps.Circle({
+            strokeColor: '#3b82f6',
+            strokeOpacity: 0.8,
+            strokeWeight: 2,
+            fillColor: '#3b82f6',
+            fillOpacity: 0.1,
+            map: mapInstanceRef.current,
+            center: { lat: selectedPlace.lat, lng: selectedPlace.lng },
+            radius: radius,
+        });
+    }, [selectedPlace, radius]);
+
+    // Update circle radius when radius prop changes
+    useEffect(() => {
+        if (!circleRef.current || !selectedPlace) return;
+
+        circleRef.current.setRadius(radius);
+
+        // Also update zoom
+        if (mapInstanceRef.current) {
+            const zoomLevel = radius <= 400 ? 16 : radius <= 800 ? 15 : radius <= 1500 ? 14 : 13;
+            mapInstanceRef.current.setZoom(zoomLevel);
+        }
+    }, [radius, selectedPlace]);
 
     // Update markers when nearbyPlaces changes
     useEffect(() => {
@@ -90,19 +128,41 @@ export function GoogleMap({
         markersRef.current.forEach((marker: any) => marker.setMap(null));
         markersRef.current = [];
 
-        // Add new markers
+        // Add new markers for competitors
         nearbyPlaces.forEach(place => {
             const isSelected = selectedBusiness?.place_id === place.place_id;
+            const isTarget = selectedPlace?.place_id === place.place_id;
+
+            // Don't show duplicate marker for target place
+            if (isTarget) return;
 
             const marker = new googleMaps.Marker({
                 position: { lat: place.lat, lng: place.lng },
                 map: mapInstanceRef.current,
-                title: place.name,
+                title: `${place.name} (⭐ ${place.rating?.toFixed(1) || 'N/A'})`,
                 icon: {
                     url: isSelected
                         ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
                         : 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
                 },
+                zIndex: isSelected ? 999 : 1,
+            });
+
+            // Add info window on hover
+            const infoWindow = new googleMaps.InfoWindow({
+                content: `<div style="padding: 4px; font-family: system-ui;">
+                    <strong>${place.name}</strong><br/>
+                    <span>⭐ ${place.rating?.toFixed(1) || 'N/A'}</span>
+                    ${place.user_ratings_total ? ` (${place.user_ratings_total} reviews)` : ''}
+                </div>`,
+            });
+
+            marker.addListener('mouseover', () => {
+                infoWindow.open(mapInstanceRef.current, marker);
+            });
+
+            marker.addListener('mouseout', () => {
+                infoWindow.close();
             });
 
             marker.addListener('click', () => {
@@ -111,12 +171,12 @@ export function GoogleMap({
 
             markersRef.current.push(marker);
         });
-    }, [nearbyPlaces, selectedBusiness, onMarkerClick]);
+    }, [nearbyPlaces, selectedBusiness, selectedPlace, onMarkerClick]);
 
     // Update marker styles when selectedBusiness changes
     useEffect(() => {
         markersRef.current.forEach((marker, index) => {
-            const place = nearbyPlaces[index];
+            const place = nearbyPlaces.filter(p => p.place_id !== selectedPlace?.place_id)[index];
             if (!place) return;
 
             const isSelected = selectedBusiness?.place_id === place.place_id;
@@ -125,8 +185,9 @@ export function GoogleMap({
                     ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
                     : 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
             });
+            marker.setZIndex(isSelected ? 999 : 1);
         });
-    }, [selectedBusiness, nearbyPlaces]);
+    }, [selectedBusiness, nearbyPlaces, selectedPlace]);
 
     if (!isLoaded) {
         return (

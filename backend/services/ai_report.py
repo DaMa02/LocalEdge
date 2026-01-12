@@ -1,9 +1,11 @@
+# services/ai_report.py
 """
 AI Report generation using Gemini API.
 
-Generates structured Markdown reports based on analysis data.
+Generates structured Markdown reports with clean formatting.
 """
 
+import json
 import httpx
 import sys
 from pathlib import Path
@@ -15,83 +17,120 @@ GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_MODEL = "gemini-2.0-flash"
 
 
-def build_report_prompt(
+def _format_price_level(level: str | None) -> str:
+    """Convert technical price level to natural language."""
+    if not level:
+        return "Unknown"
+    curr_map = {
+        "PRICE_LEVEL_FREE": "Free",
+        "PRICE_LEVEL_INEXPENSIVE": "Inexpensive ($)",
+        "PRICE_LEVEL_MODERATE": "Moderate ($$)",
+        "PRICE_LEVEL_EXPENSIVE": "Expensive ($$$)",
+        "PRICE_LEVEL_VERY_EXPENSIVE": "Very Expensive ($$$$)",
+    }
+    return curr_map.get(level, level)
+
+
+def build_payload_for_ai(
     target_place: dict,
     zone_summary: dict,
-    topic_gaps: list[dict],
+    topic_gaps: list,
+    reviews_for_ai: list,
     blue_ocean: dict,
-    sample_reviews: list[dict]
-) -> str:
-    """
-    Build the prompt for Gemini to generate a competitive analysis report.
+) -> dict:
+    """Build a compact JSON payload for Gemini."""
+    # Filter out topic gaps with 0 reviews
+    filtered_topics = [t for t in topic_gaps if t.get("n_reviews_topic", 0) > 0]
     
-    Args:
-        target_place: Target place details
-        zone_summary: Zone summary statistics
-        topic_gaps: Topic gap analysis
-        blue_ocean: Blue ocean opportunities
-        sample_reviews: Sample reviews from target place
-        
-    Returns:
-        Prompt string for Gemini
-    """
-    # Format sample reviews
-    reviews_text = ""
-    for i, review in enumerate(sample_reviews[:3], 1):
-        reviews_text += f"{i}. Rating: {review.get('rating', 'N/A')}/5\n"
-        reviews_text += f"   \"{review.get('text', 'No text')[:200]}...\"\n\n"
+    # Filter out empty opportunities
+    filtered_blue_ocean = {
+        "price_positioning": blue_ocean.get("price_positioning"),
+        "service_opportunities": [o for o in blue_ocean.get("service_opportunities", []) if o],
+        "dietary_opportunities": [o for o in blue_ocean.get("dietary_opportunities", []) if o],
+        "topic_strengths": [t for t in blue_ocean.get("topic_strengths", []) if t],
+    }
     
-    # Format topic gaps
-    gaps_text = ""
-    for gap in topic_gaps[:5]:
-        sign = "+" if gap["gap_vs_zone"] > 0 else ""
-        gaps_text += f"- {gap['topic'].replace('_', ' ').title()}: {sign}{gap['gap_vs_zone']:.2f} vs zone ({gap['n_reviews_topic']} reviews)\n"
-    
-    # Format blue ocean opportunities
-    opportunities_text = ""
-    if blue_ocean.get("price_positioning"):
-        pp = blue_ocean["price_positioning"]
-        opportunities_text += f"- Price Position: {pp['position'].replace('_', ' ').title()}\n"
-    
-    for opp in blue_ocean.get("service_opportunities", [])[:3]:
-        opportunities_text += f"- Service: {opp['label']} (zone share: {opp['zone_share']*100:.0f}%)\n"
-    
-    for strength in blue_ocean.get("topic_strengths", [])[:3]:
-        opportunities_text += f"- Strength: {strength['topic'].replace('_', ' ').title()} ({strength['gap_vs_zone']:+.2f})\n"
-    
-    prompt = f"""You are a local business competitive analyst. Generate a concise, actionable report for the following place.
+    return {
+        "target": {
+            "name": target_place.get("name"),
+            "rating": target_place.get("rating"),
+            "user_ratings_total": target_place.get("user_ratings_total"),
+            "price_level": _format_price_level(target_place.get("price_level")),
+            "formatted_address": target_place.get("formatted_address"),
+        },
+        "zone": {
+            "avg_rating": zone_summary.get("avg_rating"),
+            "avg_price_numeric": zone_summary.get("avg_price_numeric"),
+            "n_places": zone_summary.get("n_places"),
+            "total_reviews": zone_summary.get("total_reviews"),
+        },
+        "topics": filtered_topics,
+        "reviews": reviews_for_ai[:8],  # Limit to 8 reviews
+        "blue_ocean": filtered_blue_ocean,
+    }
 
-**Target Business:**
-- Name: {target_place.get('name', 'Unknown')}
-- Rating: {target_place.get('rating', 'N/A')}/5 ({target_place.get('user_ratings_total', 0)} reviews)
-- Address: {target_place.get('formatted_address', 'Unknown')}
 
-**Zone Summary:**
-- {zone_summary.get('n_places', 0)} competitors in area
-- Zone average rating: {zone_summary.get('avg_rating', 0):.1f}/5
-- Zone average price level: {zone_summary.get('avg_price_numeric', 0):.1f}/4
+def build_report_prompt(payload: dict) -> str:
+    """Build a focused prompt for clean Markdown output."""
+    
+    prompt = f"""You are a sophisticated local business consultant. Generate a premium, high-impact analysis report.
 
-**Topic Performance vs Zone:**
-{gaps_text if gaps_text else "No topic data available"}
+INPUT DATA:
+{json.dumps(payload, ensure_ascii=False, default=str, indent=2)}
 
-**Identified Opportunities:**
-{opportunities_text if opportunities_text else "No specific opportunities identified"}
+STYLE GUIDELINES:
+1. **Tone**: Professional, encouraging, and authoritative.
+2. **Formatting**: 
+   - Use **# H1 Headers** for main sections (e.g., # Executive Summary).
+   - Use **## H2 Headers** for subsections.
+   - Use **Bold** for key insights and numbers.
+3. **Language**: 
+   - Use natural language "Inexpensive" instead of technical codes like "PRICE_LEVEL_...". 
+   - Write clearly and concisely.
+4. **Structure**: Follow the exact structure below.
 
-**Sample Customer Reviews:**
-{reviews_text if reviews_text else "No reviews available"}
+OUTPUT STRUCTURE:
+
+# Executive Summary
+3-4 punchy bullet points with key findings. Focus on the "So What?".
 
 ---
 
-Generate a Markdown report with these sections:
-1. **Executive Summary** (2-3 sentences)
-2. **Competitive Position** (where this business stands vs competitors)
-3. **Key Strengths** (based on topic gaps and reviews)
-4. **Improvement Areas** (topics where rating is below zone)
-5. **Strategic Recommendations** (3-5 actionable items)
+# 🏆 Competitive Position
+A compelling paragraph calculating exactly where the business stands. 
+- Compare rating ({payload['target']['rating']}) vs zone average.
+- Discuss price positioning accurately.
+- Mention specific differentiators.
 
-Keep the report professional, data-driven, and under 500 words. Use English only.
+---
+
+# 💪 Core Strengths
+Bullet list of 2-4 major specific strengths. What does this place do better than anyone else?
+
+---
+
+# ⚠️ Areas for Improvement
+Bullet list of 2-3 specific, actionable weaknesses derived from reviews or topic gaps.
+
+---
+
+# 🚀 Priority Action Plan
+
+| Action | Strategic Rationale | Effort | Impact |
+|--------|---------------------|--------|--------|
+| [Action Name] | [Why this matters based on data] | Low/Med/High | Low/Med/High |
+
+3-5 high-impact rows.
+
+---
+
+# 🌊 Blue Ocean Opportunities
+*(Only include if opportunities exist in data)*
+- **Price**: Is there a gap?
+- **Service**: What services are missing in the area?
+
+END OF REPORT
 """
-    
     return prompt
 
 
@@ -102,44 +141,28 @@ async def generate_report(
     blue_ocean: dict,
     sample_reviews: list[dict]
 ) -> str:
-    """
-    Generate an AI report using Gemini API.
-    
-    Args:
-        target_place: Target place details
-        zone_summary: Zone summary statistics
-        topic_gaps: Topic gap analysis
-        blue_ocean: Blue ocean opportunities
-        sample_reviews: Sample reviews
-        
-    Returns:
-        Markdown formatted report string
-    """
+    """Generate an AI report using Gemini API."""
     api_key = get_gemini_key()
-    
-    prompt = build_report_prompt(
+
+    payload = build_payload_for_ai(
         target_place,
         zone_summary,
         topic_gaps,
-        blue_ocean,
-        sample_reviews
+        sample_reviews,
+        blue_ocean
     )
-    
+
+    prompt = build_report_prompt(payload)
+
     request_body = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt}
-                ]
-            }
-        ],
+        "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
-            "temperature": 0.7,
-            "maxOutputTokens": 1024,
+            "temperature": 0.5,  # Lower for more consistent output
+            "maxOutputTokens": 1500,
             "topP": 0.9
         }
     }
-    
+
     async with httpx.AsyncClient() as client:
         response = await client.post(
             f"{GEMINI_API_BASE}/models/{GEMINI_MODEL}:generateContent",
@@ -149,11 +172,10 @@ async def generate_report(
         )
         response.raise_for_status()
         data = response.json()
-    
-    # Extract generated text
+
     try:
         generated_text = data["candidates"][0]["content"]["parts"][0]["text"]
     except (KeyError, IndexError):
         generated_text = "# Report Generation Failed\n\nUnable to generate report. Please try again."
-    
+
     return generated_text

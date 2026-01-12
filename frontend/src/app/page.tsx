@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useGoogleMaps } from '@/hooks/useGoogleMaps';
 import { searchPlaces, analyzePlace } from '@/lib/api';
@@ -9,6 +9,11 @@ import { GoogleMap } from '@/components/GoogleMap';
 import { SearchControls } from '@/components/SearchControls';
 import { PlacesList } from '@/components/PlacesList';
 import { AnalysisResults } from '@/components/AnalysisResults';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SelectedPlace, NearbyPlace, AnalysisResult, PlaceType } from '@/types';
 
 const BUSINESS_TYPES = ['restaurant', 'bar', 'cafe', 'food'];
@@ -24,17 +29,32 @@ export default function Home() {
   const [radius, setRadius] = useState(800);
   const [placeType, setPlaceType] = useState<PlaceType>('restaurant');
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [excludedPlaceIds, setExcludedPlaceIds] = useState<Set<string>>(new Set());
   const [selectedBusiness, setSelectedBusiness] = useState<NearbyPlace | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [showCompetitorSelector, setShowCompetitorSelector] = useState(false);
 
   const isBusiness = selectedPlace ? isBusinessPlace(selectedPlace) : false;
+
+  // Filtered places (excluding deselected ones)
+  const includedPlaces = nearbyPlaces.filter(p => !excludedPlaceIds.has(p.place_id));
+
+  // Auto-search when a business is selected or radius/type changes
+  useEffect(() => {
+    if (selectedPlace && isBusiness) {
+      handleSearch();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPlace?.place_id, radius, placeType]);
 
   const handlePlaceSelect = useCallback((place: SelectedPlace) => {
     setSelectedPlace(place);
     setNearbyPlaces([]);
+    setExcludedPlaceIds(new Set());
     setAnalysisResult(null);
+    setShowCompetitorSelector(false);
 
     if (isBusinessPlace(place)) {
       const businessPlace: NearbyPlace = {
@@ -66,7 +86,17 @@ export default function Home() {
         placeType
       );
       setNearbyPlaces(places);
-      setSelectedBusiness(null);
+      setExcludedPlaceIds(new Set());
+
+      // If the selected place is a business and in the results, keep it selected
+      if (isBusiness && selectedBusiness) {
+        const found = places.find(p => p.place_id === selectedBusiness.place_id);
+        if (!found) {
+          // Business not in search results, that's fine - it will be analyzed separately
+        }
+      } else {
+        setSelectedBusiness(null);
+      }
     } catch (error) {
       toast.error('Search failed', {
         description: 'Could not fetch nearby places. Please try again.',
@@ -74,7 +104,7 @@ export default function Home() {
     } finally {
       setIsSearching(false);
     }
-  }, [selectedPlace, radius, placeType]);
+  }, [selectedPlace, radius, placeType, isBusiness, selectedBusiness]);
 
   const handleAnalyze = useCallback(async () => {
     if (!selectedPlace || !selectedBusiness) return;
@@ -90,6 +120,7 @@ export default function Home() {
         selectedBusiness.place_id
       );
       setAnalysisResult(result);
+      setShowCompetitorSelector(false);
     } catch (error) {
       toast.error('Analysis failed', {
         description: 'Could not analyze the place. Please try again.',
@@ -106,6 +137,26 @@ export default function Home() {
   const handleMarkerClick = useCallback((place: NearbyPlace) => {
     setSelectedBusiness(place);
   }, []);
+
+  const togglePlaceExclusion = useCallback((placeId: string) => {
+    setExcludedPlaceIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(placeId)) {
+        newSet.delete(placeId);
+      } else {
+        newSet.add(placeId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  const selectAllPlaces = useCallback(() => {
+    setExcludedPlaceIds(new Set());
+  }, []);
+
+  const deselectAllPlaces = useCallback(() => {
+    setExcludedPlaceIds(new Set(nearbyPlaces.map(p => p.place_id)));
+  }, [nearbyPlaces]);
 
   if (loadError) {
     return (
@@ -179,16 +230,85 @@ export default function Home() {
               <GoogleMap
                 isLoaded={isLoaded}
                 selectedPlace={selectedPlace}
-                nearbyPlaces={nearbyPlaces}
+                nearbyPlaces={includedPlaces}
                 selectedBusiness={selectedBusiness}
+                radius={radius}
                 onMarkerClick={handleMarkerClick}
               />
             </div>
 
-            {/* Places List */}
+            {/* Competitor Selector Toggle */}
             {nearbyPlaces.length > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  {includedPlaces.length} of {nearbyPlaces.length} competitors included
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCompetitorSelector(!showCompetitorSelector)}
+                >
+                  {showCompetitorSelector ? 'Hide' : 'Edit'} Selection
+                </Button>
+              </div>
+            )}
+
+            {/* Competitor Selector Panel */}
+            {showCompetitorSelector && nearbyPlaces.length > 0 && (
+              <Card>
+                <CardHeader className="py-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm">Select Competitors to Include</CardTitle>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="sm" onClick={selectAllPlaces}>
+                        Select All
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={deselectAllPlaces}>
+                        Deselect All
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <ScrollArea className="h-[200px]">
+                    <div className="space-y-2">
+                      {nearbyPlaces.map((place) => {
+                        const isExcluded = excludedPlaceIds.has(place.place_id);
+                        const isTarget = place.place_id === selectedBusiness?.place_id;
+
+                        return (
+                          <div
+                            key={place.place_id}
+                            className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${isExcluded ? 'opacity-50 bg-muted/50' : 'bg-muted'
+                              } ${isTarget ? 'ring-2 ring-primary' : ''}`}
+                          >
+                            <Checkbox
+                              checked={!isExcluded}
+                              onCheckedChange={() => togglePlaceExclusion(place.place_id)}
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{place.name}</p>
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <span>⭐ {place.rating?.toFixed(1) || 'N/A'}</span>
+                                <span>({place.user_ratings_total || 0} reviews)</span>
+                              </div>
+                            </div>
+                            {isTarget && (
+                              <Badge variant="default" className="text-xs">Target</Badge>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Places List */}
+            {!showCompetitorSelector && nearbyPlaces.length > 0 && (
               <PlacesList
-                places={nearbyPlaces}
+                places={includedPlaces}
                 selectedBusiness={selectedBusiness}
                 onSelectPlace={handleSelectBusiness}
               />

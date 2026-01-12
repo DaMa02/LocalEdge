@@ -9,11 +9,21 @@
 |---------|-------------|
 | 🔍 **Place Search** | Google Places Autocomplete with business detection |
 | 📍 **Radius Analysis** | Find competitors within configurable radius (100m - 5km) |
+| 🗺️ **Interactive Map** | Visual radius circle and competitor markers with info popups |
+| ✅ **Competitor Selection** | Include/exclude specific competitors before analysis |
 | ⭐ **Review Mining** | Fetch up to 30 reviews per place with diverse ratings |
-| 🏷️ **Topic Classification** | Bilingual (EN/IT) analysis: food, service, ambience, price, location |
+| 🏷️ **Topic Classification** | Bilingual (EN/IT) analysis with phrase matching & negation handling |
 | 📊 **Zone Summary** | Aggregate stats (avg rating, price level, competitor count) |
 | 🌊 **Blue Ocean Detection** | Identify underserved market opportunities |
-| 🤖 **AI Reports** | Gemini-powered strategic recommendations |
+| 🤖 **AI Reports** | Premium Gemini-powered strategic recommendations with Priority Action Tables |
+
+### 🆕 Latest Updates (v1.1)
+
+- **Map Visualization**: Blue radius circle shows analysis area; red markers for competitors
+- **Competitor Selector**: Toggle competitors on/off before running analysis
+- **Enhanced AI Reports**: Cleaner formatting with emoji headers, bold insights, and structured tables
+- **Smart Data Filtering**: Empty topics (0 reviews) are hidden; natural language for price levels
+- **Improved Topic Analysis**: Phrase-based scoring, negation handling, confidence levels
 
 ## 🏗️ Architecture
 
@@ -46,7 +56,7 @@ LocalEdge/
 ### Step 1: Clone & Enter Directory
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/LocalEdge.git
+git clone https://github.com/DaMa02/LocalEdge.git
 cd LocalEdge
 ```
 
@@ -95,6 +105,7 @@ nano frontend/.env.local
 **frontend/.env.local:**
 ```
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIzaSy...
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
 > ⚠️ **Security**: Both `keys.toml` and `.env.local` are gitignored. Never commit API keys!
@@ -135,9 +146,10 @@ Frontend runs at: **http://localhost:3000**
 
 1. Open http://localhost:3000
 2. Search for a restaurant, bar, or cafe
-3. Adjust radius and place type
-4. Click **"Analyze this place"**
-5. View AI-generated competitive report
+3. Adjust radius slider (100m - 5km) — map shows radius circle
+4. **Optionally**: Click "Edit Selection" to exclude specific competitors
+5. Click **"Analyze this place"**
+6. View AI-generated competitive report with priority actions
 
 ## 📡 API Reference
 
@@ -215,6 +227,10 @@ python smoke_test.py
 - This is normal without Outscraper API key
 - Google Places API returns max 5 reviews
 - Add Outscraper key for 30+ reviews with diverse ratings
+
+### Map not showing competitors
+- Make sure to wait for auto-search to complete (after selecting a business)
+- Check that the radius is large enough to include nearby places
 
 ## 📄 License
 

@@ -40,8 +40,11 @@ export interface ZoneSummary {
 export interface TopicGap {
     topic: string;
     avg_rating_topic: number;
+    zone_avg_rating_topic?: number;
     gap_vs_zone: number;
     n_reviews_topic: number;
+    zone_n_reviews_topic?: number;
+    topic_confidence?: string;
 }
 
 export interface SampleReview {
@@ -53,7 +56,7 @@ export interface SampleReview {
 
 export interface PricePositioning {
     position?: string;
-    target_price_level?: number;
+    target_price_level?: number | string;
     zone_avg_price_level_numeric?: number;
 }
 
@@ -61,6 +64,7 @@ export interface ServiceOpportunity {
     label: string;
     kind: string;
     zone_share?: number;
+    target_has?: boolean;
     explanation?: string;
 }
 
@@ -68,6 +72,7 @@ export interface TopicStrength {
     topic: string;
     gap_vs_zone: number;
     n_reviews_topic: number;
+    topic_confidence?: string;
     explanation?: string;
 }
 
