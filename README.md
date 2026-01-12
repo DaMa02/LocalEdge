@@ -2,7 +2,6 @@
 
 **Local Competitive Analysis Tool** — Analyze a place's competitive landscape from Google reviews with AI-powered insights.
 
-![LocalEdge Screenshot](docs/screenshot.png)
 
 ## ✨ Features
 
