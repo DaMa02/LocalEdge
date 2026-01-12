@@ -1,0 +1,14 @@
+# LocalEdge API Keys Template
+# Copy this file to keys.toml and fill in your API keys
+# DO NOT commit keys.toml to version control
+
+[google]
+maps_api_key = ""
+
+[gemini]
+api_key = ""
+
+[outscraper]
+# Get your API key from https://outscraper.com
+# Free tier: 500 reviews/month
+api_key = ""

@@ -1,0 +1,21 @@
+# GEMINI Architecture
+.tmp/
+.env
+credentials.json
+token.json
+__pycache__/
+*.pyc
+.DS_Store
+
+# Backend
+backend/config/keys.toml
+backend/venv/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/.env.local
+
+# IDE
+.vscode/
+.idea/
