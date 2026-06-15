@@ -1,14 +1,71 @@
-# LocalEdge API Keys Template
-# Copy this file to keys.toml and fill in your API keys
-# DO NOT commit keys.toml to version control
+# LocalEdge API Keys & LLM Routing Template
+# Copy this file to keys.toml and fill in your API keys.
+# DO NOT commit keys.toml to version control (it is gitignored).
+#
+# Every key below can also be provided as an ENVIRONMENT VARIABLE instead of this
+# file. Env vars TAKE PRECEDENCE over keys.toml, so the app can run without a
+# secrets file on disk (Docker, CI, hosted deploy). The matching env var is noted
+# next to each key.
 
+# --- Google Maps / Places (REQUIRED) ---------------------------------------
+# Used ONLY for Maps, Places Autocomplete, nearby search, reviews and geocoding.
+# Never used for AI report generation.
+# Env var: GOOGLE_MAPS_API_KEY
 [google]
 maps_api_key = ""
 
+# --- OpenRouter (REQUIRED for AI reports) ----------------------------------
+# Primary LLM provider. A single OpenRouter key covers many models (DeepSeek,
+# Qwen, Gemma, GPT, Claude, ...) via one OpenAI-compatible endpoint.
+# Get a key at https://openrouter.ai/keys
+# Env var: OPENROUTER_API_KEY
+[openrouter]
+api_key = ""
+
+# --- Gemini (OPTIONAL) ------------------------------------------------------
+# Last-resort LLM fallback, only reached if the whole OpenRouter chain fails.
+# Get a key at https://aistudio.google.com/apikey
+# Env var: GEMINI_API_KEY
 [gemini]
 api_key = ""
 
+# --- Outscraper (OPTIONAL) --------------------------------------------------
+# Fetches 30+ reviews for the TARGET place (competitors use Google's reviews).
+# Free tier: 500 reviews/month. Get a key at https://outscraper.com
+# Env var: OUTSCRAPER_API_KEY
 [outscraper]
-# Get your API key from https://outscraper.com
-# Free tier: 500 reviews/month
 api_key = ""
+
+# --- LLM routing (OPTIONAL) -------------------------------------------------
+# Report generation routes through an ordered chain of (provider, model) targets,
+# returning the first that succeeds and falling back on rate-limits / errors.
+#
+# If you omit the [llm] section entirely, the built-in default chain is used:
+#   1. openrouter / deepseek/deepseek-v4-flash   (primary, best value)
+#   2. openrouter / qwen/qwen3-235b-a22b-2507
+#   3. openrouter / google/gemma-3-27b-it
+#   4. gemini     / gemini-2.0-flash             (last-resort, needs gemini key)
+#
+# To customise, uncomment [llm] and the [[llm.route]] entries below (first = primary).
+# You can also override just the primary via env vars LLM_PROVIDER + LLM_MODEL
+# (configured fallbacks are preserved). Env: LLM_TEMPERATURE, LLM_MAX_OUTPUT_TOKENS.
+#
+# [llm]
+# temperature = 0.4
+# max_output_tokens = 1800
+#
+# [[llm.route]]
+# provider = "openrouter"
+# model = "deepseek/deepseek-v4-flash"
+#
+# [[llm.route]]
+# provider = "openrouter"
+# model = "qwen/qwen3-235b-a22b-2507"
+#
+# [[llm.route]]
+# provider = "openrouter"
+# model = "google/gemma-3-27b-it"
+#
+# [[llm.route]]
+# provider = "gemini"
+# model = "gemini-2.0-flash"

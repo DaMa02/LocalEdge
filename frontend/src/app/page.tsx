@@ -3,18 +3,26 @@
 import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useGoogleMaps } from '@/hooks/useGoogleMaps';
-import { searchPlaces, analyzePlace } from '@/lib/api';
+import { searchPlaces, analyzePlace, comparePlaces } from '@/lib/api';
 import { PlaceAutocomplete } from '@/components/PlaceAutocomplete';
 import { GoogleMap } from '@/components/GoogleMap';
 import { SearchControls } from '@/components/SearchControls';
 import { PlacesList } from '@/components/PlacesList';
 import { AnalysisResults } from '@/components/AnalysisResults';
+import { CompareResults } from '@/components/CompareResults';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { SelectedPlace, NearbyPlace, AnalysisResult, PlaceType } from '@/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import type { SelectedPlace, NearbyPlace, AnalysisResult, CompareResult, PlaceType } from '@/types';
 
 const BUSINESS_TYPES = ['restaurant', 'bar', 'cafe', 'food'];
 
@@ -35,6 +43,9 @@ export default function Home() {
   const [isSearching, setIsSearching] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showCompetitorSelector, setShowCompetitorSelector] = useState(false);
+  const [compareTargetBId, setCompareTargetBId] = useState<string>('');
+  const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
+  const [isComparing, setIsComparing] = useState(false);
 
   const isBusiness = selectedPlace ? isBusinessPlace(selectedPlace) : false;
 
@@ -49,11 +60,20 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlace?.place_id, radius, placeType]);
 
+  // If the chosen comparison competitor (B) is excluded from the set, clear it.
+  useEffect(() => {
+    if (compareTargetBId && excludedPlaceIds.has(compareTargetBId)) {
+      setCompareTargetBId('');
+    }
+  }, [excludedPlaceIds, compareTargetBId]);
+
   const handlePlaceSelect = useCallback((place: SelectedPlace) => {
     setSelectedPlace(place);
     setNearbyPlaces([]);
     setExcludedPlaceIds(new Set());
     setAnalysisResult(null);
+    setCompareResult(null);
+    setCompareTargetBId('');
     setShowCompetitorSelector(false);
 
     if (isBusinessPlace(place)) {
@@ -77,6 +97,9 @@ export default function Home() {
 
     setIsSearching(true);
     setAnalysisResult(null);
+    // A new nearby search invalidates any displayed comparison and the B pick.
+    setCompareResult(null);
+    setCompareTargetBId('');
 
     try {
       const places = await searchPlaces(
@@ -97,7 +120,7 @@ export default function Home() {
       } else {
         setSelectedBusiness(null);
       }
-    } catch (error) {
+    } catch {
       toast.error('Search failed', {
         description: 'Could not fetch nearby places. Please try again.',
       });
@@ -110,6 +133,7 @@ export default function Home() {
     if (!selectedPlace || !selectedBusiness) return;
 
     setIsAnalyzing(true);
+    setCompareResult(null);
 
     try {
       const result = await analyzePlace(
@@ -117,25 +141,60 @@ export default function Home() {
         selectedPlace.lng,
         radius,
         placeType,
-        selectedBusiness.place_id
+        selectedBusiness.place_id,
+        Array.from(excludedPlaceIds)
       );
       setAnalysisResult(result);
       setShowCompetitorSelector(false);
-    } catch (error) {
+    } catch {
       toast.error('Analysis failed', {
         description: 'Could not analyze the place. Please try again.',
       });
     } finally {
       setIsAnalyzing(false);
     }
-  }, [selectedPlace, selectedBusiness, radius, placeType]);
+  }, [selectedPlace, selectedBusiness, radius, placeType, excludedPlaceIds]);
+
+  const handleCompare = useCallback(async () => {
+    if (!selectedPlace || !selectedBusiness || !compareTargetBId) return;
+    if (compareTargetBId === selectedBusiness.place_id) {
+      toast.error('Pick two different places to compare');
+      return;
+    }
+
+    setIsComparing(true);
+    setAnalysisResult(null);
+
+    try {
+      const result = await comparePlaces(
+        selectedPlace.lat,
+        selectedPlace.lng,
+        radius,
+        placeType,
+        selectedBusiness.place_id,
+        compareTargetBId,
+        Array.from(excludedPlaceIds)
+      );
+      setCompareResult(result);
+      setShowCompetitorSelector(false);
+    } catch {
+      toast.error('Comparison failed', {
+        description: 'Could not compare the two places. Please try again.',
+      });
+    } finally {
+      setIsComparing(false);
+    }
+  }, [selectedPlace, selectedBusiness, compareTargetBId, radius, placeType, excludedPlaceIds]);
 
   const handleSelectBusiness = useCallback((place: NearbyPlace) => {
     setSelectedBusiness(place);
+    // If the new business A equals the chosen competitor B, clear B.
+    setCompareTargetBId(prev => (prev === place.place_id ? '' : prev));
   }, []);
 
   const handleMarkerClick = useCallback((place: NearbyPlace) => {
     setSelectedBusiness(place);
+    setCompareTargetBId(prev => (prev === place.place_id ? '' : prev));
   }, []);
 
   const togglePlaceExclusion = useCallback((placeId: string) => {
@@ -172,7 +231,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-card">
+      <header className="border-b border-border bg-card no-print">
         <div className="container mx-auto px-4 py-6">
           <div className="flex justify-center mb-4">
             <h1 className="text-3xl font-bold text-primary">LocalEdge</h1>
@@ -191,7 +250,7 @@ export default function Home() {
       <main className="container mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left Column */}
-          <div className="space-y-4">
+          <div className="space-y-4 no-print">
             {/* Selected Place Info */}
             {selectedPlace && (
               <div className="rounded-lg border border-border bg-card p-4">
@@ -313,15 +372,55 @@ export default function Home() {
                 onSelectPlace={handleSelectBusiness}
               />
             )}
+
+            {/* Compare two places (A = selected business, B = a competitor) */}
+            {selectedBusiness &&
+              includedPlaces.filter(p => p.place_id !== selectedBusiness.place_id).length > 0 && (
+                <Card>
+                  <CardHeader className="py-3">
+                    <CardTitle className="text-sm">⚔️ Compare two places</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      A: <span className="font-medium">{selectedBusiness.name}</span>
+                    </p>
+                    <Select value={compareTargetBId} onValueChange={setCompareTargetBId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select competitor B" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {includedPlaces
+                          .filter(p => p.place_id !== selectedBusiness.place_id)
+                          .map(p => (
+                            <SelectItem key={p.place_id} value={p.place_id}>
+                              {p.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      className="w-full"
+                      disabled={!compareTargetBId || isComparing}
+                      onClick={handleCompare}
+                    >
+                      {isComparing ? 'Comparing…' : 'Compare A vs B'}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
           </div>
 
           {/* Right Column - scrollable */}
-          <div className="lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto">
-            <AnalysisResults
-              selectedBusiness={selectedBusiness}
-              analysisResult={analysisResult}
-              isLoading={isAnalyzing}
-            />
+          <div className="lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto print-area">
+            {compareResult || isComparing ? (
+              <CompareResults result={compareResult} isLoading={isComparing} />
+            ) : (
+              <AnalysisResults
+                selectedBusiness={selectedBusiness}
+                analysisResult={analysisResult}
+                isLoading={isAnalyzing}
+              />
+            )}
           </div>
         </div>
       </main>

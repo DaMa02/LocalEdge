@@ -1,0 +1,72 @@
+name: CI
+
+# Lint + tests on every push and PR to main.
+# No secrets required: backend tests run offline (HTTP is mocked with respx),
+# and the frontend job only lints and type-checks (no build, no API keys).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        # Install from the pin files so CI is reproducible and requirements-dev.txt
+        # stays authoritative (rather than re-listing test deps inline).
+        run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+
+      - name: Smoke import
+        # Importing the app must succeed without any secrets (config getters
+        # are lazy, only invoked at request time).
+        working-directory: backend
+        run: python -c "import main"
+
+      - name: Run tests
+        working-directory: backend
+        # Plain run: a non-zero exit (incl. exit 5 "no tests collected") fails CI,
+        # so a broken test-collection import can never silently pass as green.
+        run: python -m pytest -q
+
+  frontend:
+    name: Frontend (lint + typecheck)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Generate Next types
+        # Writes next-env.d.ts and .next/types (gitignored, absent in CI) so the
+        # type-check below resolves Next's ambient declarations. No build.
+        working-directory: frontend
+        run: npx next typegen
+
+      - name: Type-check
+        working-directory: frontend
+        run: npx tsc --noEmit

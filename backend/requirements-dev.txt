@@ -1,0 +1,8 @@
+# LocalEdge Backend Dev/Test Dependencies
+# Install on top of requirements.txt:  pip install -r requirements-dev.txt
+
+# Upper bounds keep CI reproducible against breaking major releases
+# (pytest-asyncio in particular has changed loop/mode semantics across majors).
+pytest>=8.0.0,<10
+pytest-asyncio>=0.23.0,<2   # async test support for FastAPI / httpx coroutines
+respx>=0.21.0,<1            # mock httpx requests (Google Places / OpenRouter / Gemini)

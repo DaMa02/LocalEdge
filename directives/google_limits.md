@@ -39,22 +39,32 @@ This directive documents known constraints, rate limits, and best practices for 
 
 1. Load API asynchronously
 2. Use field masks to minimize costs
-3. Cache results when possible
+3. Cache results when possible — Place Details and nearby search responses are cached
+   in-memory with a TTL (`backend/services/cache.py`), so re-running an analysis or
+   tweaking the radius does not re-pay for the same place within a session.
+4. Retry transient failures with backoff — all Places calls go through
+   `request_with_retry` (`backend/services/http_util.py`), which retries 429/5xx with
+   exponential backoff. Competitor Place Details are fetched concurrently (bounded).
 
 ---
 
-## Gemini API
+## AI Report Generation (provider-agnostic)
 
-### Rate Limits
+> **Report generation no longer goes through Gemini directly.** It now uses a
+> provider-agnostic LLM gateway (`backend/services/llm.py`) that routes through a chain
+> of models — by default OpenRouter (DeepSeek / Qwen / Gemma) with Gemini as a
+> last-resort fallback. Google's key is used **only** for Maps/Places, never for reports.
+> For the full SOP see `directives/llm_providers.md`.
 
-- **gemini-1.5-flash**: 60 RPM free tier
+### Gemini API (LLM fallback only)
+
+Gemini is now just the last-resort fallback in the LLM chain. Still relevant when that
+fallback is reached:
+
+- **gemini-2.0-flash**: current model (was `gemini-1.5-flash`, now deprecated)
 - **Token limits**: ~1M input, 8192 output
-
-### Cost Optimization
-
-- Use `flash` model for faster, cheaper responses
-- Keep prompts concise
-- Limit max output tokens
+- **Cost optimization**: `flash` tier is faster/cheaper; keep prompts concise; limit max
+  output tokens (gateway default `max_output_tokens` = 1800)
 
 ---
 
@@ -97,6 +107,10 @@ _Update this section as you discover new constraints:_
 2. Outscraper free tier: 500 reviews/month, then $3/1000 reviews
 3. Outscraper supports sorting by: newest, highest_rating, lowest_rating
 4. Gemini model `gemini-1.5-flash` deprecated - use `gemini-2.0-flash`
+5. Report generation is provider-agnostic (OpenRouter primary, Gemini fallback) — Gemini
+   is no longer the sole report engine; see `directives/llm_providers.md`
+6. Place Details field mask must include `takeout,delivery,dineIn,reservable,servesVegetarianFood`
+   for the service/dietary opportunity detection to have data
 
 ---
 
@@ -121,5 +135,10 @@ _Update this section as you discover new constraints:_
 
 ### Best Practices
 1. Use `fetch_reviews_diverse()` to get mix of ratings
-2. Only fetch for target place to save quota
-3. Fallback to Google Places API if Outscraper unavailable
+2. **Reserved for the target place only** — competitors always use Google's reviews.
+   `get_place_details(..., use_outscraper=True)` is called for the target; competitor
+   detail fetches pass `use_outscraper=False`. This caps Outscraper consumption at ~1
+   place per analysis and protects the free quota.
+3. Fallback to Google Places API if Outscraper is unavailable or returns nothing
+4. Cached like other Place Details (TTL cache), so re-running an analysis on the same
+   target does not re-spend Outscraper quota within the cache window

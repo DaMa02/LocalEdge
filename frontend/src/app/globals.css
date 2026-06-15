@@ -6,8 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo), "Helvetica Neue", sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,39 +47,49 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
+/* "Warm Modernism alla Olivetti" — palette ported from the Collega design tokens. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem; /* ~12px, collega --r-md */
+
+  --background: #FAF3E8;        /* paper */
+  --foreground: #1C1814;        /* ink */
+  --card: #FFFBF2;              /* paper-raised */
+  --card-foreground: #1C1814;
+  --popover: #FFFBF2;
+  --popover-foreground: #1C1814;
+  --primary: #D6402B;           /* Olivetti red */
+  --primary-foreground: #FFFBF2;
+  --secondary: #F1E7D6;         /* paper-dim */
+  --secondary-foreground: #1C1814;
+  --muted: #F1E7D6;
+  --muted-foreground: #5A5046;  /* ink-soft */
+  --accent: #DEE4F5;            /* cobalt tint */
+  --accent-foreground: #1C1814;
+  --destructive: #B5331F;       /* red-deep */
+  --border: #E2D5BE;            /* line */
+  --input: #E2D5BE;
+  --ring: #2549B0;              /* cobalt (focus) */
+
+  --chart-1: #D6402B;           /* red */
+  --chart-2: #2549B0;           /* cobalt */
+  --chart-3: #E8A33D;           /* ochre */
+  --chart-4: #6B7F3A;           /* olive */
+  --chart-5: #2F7E76;           /* teal */
+
+  --sidebar: #FFFBF2;
+  --sidebar-foreground: #1C1814;
+  --sidebar-primary: #D6402B;
+  --sidebar-primary-foreground: #FFFBF2;
+  --sidebar-accent: #F1E7D6;
+  --sidebar-accent-foreground: #1C1814;
+  --sidebar-border: #E2D5BE;
+  --sidebar-ring: #2549B0;
+
+  /* Signature hard "print" shadows (never blurred). */
+  --shadow-btn: 3px 3px 0 var(--foreground);
+  --shadow-stamp: 4px 4px 0 var(--foreground);
+  --shadow-stamp-hover: 6px 6px 0 var(--foreground);
+  --shadow-stamp-pressed: 1px 1px 0 var(--foreground);
 }
 
 .dark {
@@ -121,5 +132,84 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Display serif for headings + card titles. */
+  h1, h2, h3, h4,
+  [data-slot="card-title"] {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* Signature hard-shadow "stamp" look on cards and solid buttons (no blur). */
+[data-slot="card"] {
+  box-shadow: var(--shadow-stamp);
+}
+
+[data-slot="button"] {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-slot="button"].bg-primary,
+[data-slot="button"].bg-secondary,
+[data-slot="button"].bg-destructive,
+[data-slot="button"].bg-background {
+  border: 2px solid var(--foreground);
+  box-shadow: var(--shadow-btn);
+}
+[data-slot="button"].bg-primary:hover,
+[data-slot="button"].bg-secondary:hover,
+[data-slot="button"].bg-destructive:hover,
+[data-slot="button"].bg-background:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-stamp-hover);
+}
+[data-slot="button"].bg-primary:active,
+[data-slot="button"].bg-secondary:active,
+[data-slot="button"].bg-destructive:active,
+[data-slot="button"].bg-background:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--shadow-stamp-pressed);
+}
+
+/* Very faint paper grain over everything — makes surfaces feel "printed". */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2000;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px;
+}
+@media print {
+  body::after { display: none; }
+}
+
+/* Print / "Export PDF": show only the analysis report, hide the rest, and let
+   the scroll areas lay out as normal block flow so nothing is clipped. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-area {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  /* Release the fixed-height ScrollArea root and its viewport. */
+  .print-area [data-slot="scroll-area"] {
+    height: auto !important;
+  }
+  .print-area [data-slot="scroll-area-viewport"],
+  .print-area [data-radix-scroll-area-viewport] {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 }

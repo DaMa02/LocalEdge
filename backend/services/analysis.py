@@ -72,6 +72,12 @@ LEXICON: Dict[str, TopicLexicon] = {
             "cordiale": 0.8, "scortese": 1.6, "gentile": 0.8,
             "lento": 1.3, "veloce": 0.9, "coda": 0.8, "attesa": 0.8,
             "prenotazione": 0.8, "prenotazioni": 0.8,
+            # DE ("service" already covered by the EN entry above)
+            "bedienung": 1.2, "kellner": 1.4, "kellnerin": 1.4,
+            "personal": 1.2, "freundlich": 0.8, "unhoflich": 1.6,
+            "langsam": 1.3, "schnell": 0.9,
+            "wartezeit": 1.2, "warten": 0.8, "reservierung": 0.8,
+            "aufmerksam": 1.2, "hilfsbereit": 1.0, "zuvorkommend": 1.0,
         },
         phrases={
             # EN
@@ -82,6 +88,10 @@ LEXICON: Dict[str, TopicLexicon] = {
             "servizio pessimo": 1.8, "servizio ottimo": 1.2,
             "personale gentile": 1.2, "personale scortese": 1.8,
             "attesa lunga": 1.4, "tempi di attesa": 1.2,
+            # DE
+            "lange wartezeit": 1.4, "schlechter service": 1.6,
+            "guter service": 1.2, "freundliches personal": 1.2,
+            "unfreundliches personal": 1.8,
         },
     ),
     "food_quality": TopicLexicon(
@@ -98,6 +108,11 @@ LEXICON: Dict[str, TopicLexicon] = {
             "fresco": 1.2, "freschi": 1.2, "stantio": 1.4, "buonissimo": 1.3,
             "delizioso": 1.3, "gustoso": 1.1, "insipido": 1.4,
             "stracotto": 1.4, "crudo": 1.4, "bruciato": 1.4,
+            # DE ("pizza" and "portion" already covered by the EN entries above)
+            "essen": 0.9, "gericht": 0.9, "lecker": 1.3, "frisch": 1.2,
+            "kostlich": 1.3, "geschmack": 1.1,
+            "portionen": 1.0, "fad": 1.4, "zah": 1.4, "verbrannt": 1.4,
+            "hausgemacht": 1.2, "knusprig": 1.1,
         },
         phrases={
             # EN
@@ -108,6 +123,10 @@ LEXICON: Dict[str, TopicLexicon] = {
             "ingredienti di qualita": 1.4, "pizza buonissima": 1.2,
             "cibo buonissimo": 1.3, "cibo pessimo": 1.8,
             "molto fresco": 1.2, "non fresco": 1.6,
+            # DE
+            "sehr lecker": 1.3, "frisch und lecker": 1.4,
+            "das essen war lecker": 1.3, "kleine portionen": 1.4,
+            "nicht frisch": 1.6,
         },
     ),
     "ambience": TopicLexicon(
@@ -122,6 +141,11 @@ LEXICON: Dict[str, TopicLexicon] = {
             "pulito": 0.9, "sporco": 1.5, "rumore": 1.0, "rumoroso": 1.2,
             "chiassoso": 1.1, "musica": 0.7, "arredo": 0.8, "comodo": 0.9,
             "vista": 0.9, "terrazza": 1.0,
+            # DE
+            "atmosphare": 1.0, "gemutlich": 1.1,
+            "sauber": 0.9, "schmutzig": 1.5, "laut": 1.1, "ruhig": 1.0,
+            "larm": 1.0, "musik": 0.7, "einrichtung": 0.8, "aussicht": 0.9,
+            "terrasse": 1.0,
         },
         phrases={
             # EN
@@ -130,6 +154,9 @@ LEXICON: Dict[str, TopicLexicon] = {
             # IT
             "bella atmosfera": 1.1, "troppo rumoroso": 1.3,
             "molto chiassoso": 1.2, "molto pulito": 1.1, "tavoli sporchi": 1.6,
+            # DE
+            "schone atmosphare": 1.1, "sehr gemutlich": 1.2,
+            "zu laut": 1.3, "sehr sauber": 1.1, "schmutzige tische": 1.6,
         },
     ),
     "price_value": TopicLexicon(
@@ -142,6 +169,10 @@ LEXICON: Dict[str, TopicLexicon] = {
             "prezzo": 1.0, "prezzi": 1.0, "caro": 1.4, "costoso": 1.4,
             "sovrapprezzo": 1.3, "economico": 1.0, "conveniente": 1.0,
             "valore": 1.0, "conto": 1.0, "costo": 1.0,
+            # DE
+            "preis": 1.0, "preise": 1.0, "teuer": 1.4, "uberteuert": 1.6,
+            "gunstig": 1.0, "preiswert": 1.0, "wert": 0.9, "rechnung": 1.0,
+            "kosten": 1.0, "lohnt": 0.9,
         },
         phrases={
             # EN
@@ -150,6 +181,9 @@ LEXICON: Dict[str, TopicLexicon] = {
             # IT
             "ottimo rapporto qualita prezzo": 1.8, "rapporto qualita prezzo": 1.5,
             "non vale": 1.5, "troppo caro": 1.6,
+            # DE
+            "preis-leistung": 1.5, "gutes preis-leistungs-verhaltnis": 1.8,
+            "viel zu teuer": 1.6, "lohnt sich nicht": 1.5, "lohnt sich": 1.3,
         },
     ),
     "location": TopicLexicon(
@@ -160,6 +194,9 @@ LEXICON: Dict[str, TopicLexicon] = {
             # IT
             "posizione": 1.1, "centrale": 1.0, "vicino": 0.7, "vicina": 0.7,
             "raggiungibile": 0.7, "vista": 0.8, "parcheggio": 0.9,
+            # DE
+            "lage": 1.1, "zentral": 1.0, "parkplatz": 0.9, "erreichbar": 0.7,
+            "nahe": 0.7, "innenstadt": 0.9,
         },
         phrases={
             # EN
@@ -168,11 +205,21 @@ LEXICON: Dict[str, TopicLexicon] = {
             # IT
             "ottima posizione": 1.3, "vicino a": 0.8,
             "facile da raggiungere": 1.0,
+            # DE
+            "zentrale lage": 1.3, "gut erreichbar": 1.0,
+            "keine parkplatze": 1.3,
         },
     ),
 }
 
-_NEGATIONS = {"not", "no", "never", "non", "mai", "nessun", "nessuna", "without", "senza"}
+_NEGATIONS = {
+    # EN
+    "not", "no", "never", "without",
+    # IT
+    "non", "mai", "nessun", "nessuna", "senza",
+    # DE
+    "nicht", "kein", "keine", "nie", "ohne",
+}
 
 
 def _score_topic(text_norm: str, tokens: List[str], topic: str) -> float:
@@ -387,7 +434,6 @@ def compute_blue_ocean_opportunities(
     target_place: dict,
     zone_summary: dict,
     topic_gaps: List[dict],
-    zone_places: List[dict],
 ) -> dict:
     """Detect blue ocean opportunities with tiered strength levels."""
     
@@ -535,14 +581,18 @@ async def analyze_zone(
     Returns:
         Complete analysis result
     """
-    # Compute zone summary
-    zone_summary = compute_zone_summary(zone_places)
+    # Competitors = zone minus the target itself. Using a single competitors-only
+    # baseline keeps the zone summary, topic gaps and blue-ocean shares consistent
+    # (previously the summary included the target, biasing avg/shares vs itself).
+    competitors = [p for p in zone_places if p["place_id"] != target_place["place_id"]]
 
-    # Gather all zone reviews (excluding target)
+    # Compute zone summary over competitors only
+    zone_summary = compute_zone_summary(competitors)
+
+    # Gather all competitor reviews
     zone_reviews = []
-    for place in zone_places:
-        if place["place_id"] != target_place["place_id"]:
-            zone_reviews.extend(place.get("reviews", []))
+    for place in competitors:
+        zone_reviews.extend(place.get("reviews", []))
 
     target_reviews = target_place.get("reviews", [])
 
@@ -551,7 +601,7 @@ async def analyze_zone(
 
     # Detect blue ocean opportunities
     blue_ocean = compute_blue_ocean_opportunities(
-        target_place, zone_summary, topic_gaps, zone_places
+        target_place, zone_summary, topic_gaps
     )
 
     # Sample reviews (up to 10)

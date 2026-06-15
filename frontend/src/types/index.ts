@@ -61,10 +61,12 @@ export interface PricePositioning {
 }
 
 export interface ServiceOpportunity {
-    label: string;
-    kind: string;
+    label?: string;        // service opportunities carry a human label...
+    feature?: string;      // ...dietary opportunities identify themselves via `feature`
+    kind?: string;
     zone_share?: number;
     target_has?: boolean;
+    opportunity_strength?: string;
     explanation?: string;
 }
 
@@ -85,11 +87,21 @@ export interface BlueOcean {
 
 export interface AnalysisResult {
     ai_report: string;
+    ai_model?: string;
+    ai_provider?: string;
     target_place: TargetPlace;
     zone_summary: ZoneSummary;
     topic_gaps: TopicGap[];
     sample_reviews: SampleReview[];
     blue_ocean: BlueOcean;
+}
+
+export interface CompareResult {
+    analysis_a: AnalysisResult;
+    analysis_b: AnalysisResult;
+    comparison_report: string;
+    ai_model?: string;
+    ai_provider?: string;
 }
 
 export type PlaceType = 'restaurant' | 'bar' | 'cafe';

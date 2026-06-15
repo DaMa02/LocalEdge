@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { NearbyPlace, AnalysisResult } from '@/types';
+import type { NearbyPlace, AnalysisResult, CompareResult } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -27,7 +27,8 @@ export async function analyzePlace(
     lng: number,
     radius: number,
     type: string,
-    targetPlaceId: string
+    targetPlaceId: string,
+    excludedPlaceIds: string[] = []
 ): Promise<AnalysisResult> {
     const response = await apiClient.post('/api/analyze', {
         lat,
@@ -35,6 +36,28 @@ export async function analyzePlace(
         radius,
         type,
         target_place_id: targetPlaceId,
+        excluded_place_ids: excludedPlaceIds,
+    });
+    return response.data;
+}
+
+export async function comparePlaces(
+    lat: number,
+    lng: number,
+    radius: number,
+    type: string,
+    placeIdA: string,
+    placeIdB: string,
+    excludedPlaceIds: string[] = []
+): Promise<CompareResult> {
+    const response = await apiClient.post('/api/compare', {
+        lat,
+        lng,
+        radius,
+        type,
+        place_id_a: placeIdA,
+        place_id_b: placeIdB,
+        excluded_place_ids: excludedPlaceIds,
     });
     return response.data;
 }

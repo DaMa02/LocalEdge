@@ -1,0 +1,12 @@
+# Python virtualenv and caches
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets: keys live in env vars at runtime, never in the image.
+config/keys.toml
+
+# Local cruft
+.DS_Store
+.env

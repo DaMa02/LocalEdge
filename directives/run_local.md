@@ -6,10 +6,12 @@ This directive explains how to set up and run the LocalEdge application on your 
 
 - **Node.js** 18+ (for frontend)
 - **Python** 3.10+ (for backend)
-- **Google Cloud API Keys**:
+- **Google Cloud API Keys** (required, Maps/Places only):
   - Maps JavaScript API
   - Places API (New)
-- **Gemini API Key** (for AI reports)
+- **OpenRouter API Key** (required for AI reports — the primary LLM provider)
+- **Gemini API Key** (optional — last-resort LLM fallback)
+- **Outscraper API Key** (optional — 30+ reviews for the target place)
 
 ---
 
@@ -33,11 +35,27 @@ cd /path/to/LocalEdgeANtiGravity
 2. Edit `backend/config/keys.toml`:
    ```toml
    [google]
-   maps_api_key = "YOUR_GOOGLE_MAPS_API_KEY"
+   maps_api_key = ""        # Required: Maps / Places / reviews
+
+   [openrouter]
+   api_key = ""             # Required for AI reports (primary LLM)
 
    [gemini]
-   api_key = "YOUR_GEMINI_API_KEY"
+   api_key = ""             # Optional: last-resort LLM fallback
+
+   [outscraper]
+   api_key = ""             # Optional: 30+ reviews for the target place
    ```
+
+   > The AI report is produced by the **OpenRouter** chain by default (routing through
+   > DeepSeek / Qwen / Gemma, then Gemini as a fallback). The Google key is used **only**
+   > for Maps/Places. See `directives/llm_providers.md` for the routing SOP.
+
+   **Environment variables instead of the file:** every key can also be supplied as an
+   env var, which take precedence over `keys.toml` (handy for Docker/CI):
+   `GOOGLE_MAPS_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `OUTSCRAPER_API_KEY`.
+   To override the LLM routing without editing files, set `LLM_PROVIDER` + `LLM_MODEL`
+   (and optionally `LLM_TEMPERATURE`, `LLM_MAX_OUTPUT_TOKENS`).
 
 ### Frontend Keys
 
@@ -123,3 +141,18 @@ cd backend && source venv/bin/activate && uvicorn main:app --reload
 # Start frontend
 cd frontend && npm run dev
 ```
+
+---
+
+## Run with Docker (alternative)
+
+To start the full stack without installing the Node/Python toolchains locally, use
+Docker Compose. Provide the keys as environment variables (no `keys.toml` needed inside
+the container, since env vars take precedence):
+
+```bash
+docker compose up --build
+```
+
+See `DEPLOYMENT.md` for the compose file, the full list of environment variables, and
+production notes.

@@ -70,9 +70,13 @@ Analyze a target place against competitors in the zone.
   "lng": 12.4964,
   "radius": 800,
   "type": "restaurant",
-  "target_place_id": "ChIJ..."
+  "target_place_id": "ChIJ...",
+  "excluded_place_ids": ["ChIJabc...", "ChIJxyz..."]
 }
 ```
+
+`excluded_place_ids` (optional, default `[]`): competitor place_ids deselected in
+the UI; they are removed from the zone before analysis.
 
 **Response:**
 ```json
@@ -119,7 +123,43 @@ Analyze a target place against competitors in the zone.
     "dietary_opportunities": [],
     "topic_strengths": []
   },
-  "ai_report": "# Executive Summary\n\n..."
+  "ai_report": "# Executive Summary\n\n...",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_provider": "openrouter"
+}
+```
+
+`ai_model` / `ai_provider` identify which LLM produced the report (the routing
+gateway tries the configured chain and reports the one that answered). On total
+LLM failure they are `"none"` and `ai_report` carries a friendly fallback message.
+
+---
+
+### POST /api/compare
+
+Head-to-head comparison of two businesses (A vs B) within the same zone.
+
+**Request Body:**
+```json
+{
+  "lat": 41.9028,
+  "lng": 12.4964,
+  "radius": 800,
+  "type": "restaurant",
+  "place_id_a": "ChIJaaa...",
+  "place_id_b": "ChIJbbb...",
+  "excluded_place_ids": []
+}
+```
+
+**Response:**
+```json
+{
+  "analysis_a": { "...": "same shape as /api/analyze response" },
+  "analysis_b": { "...": "same shape as /api/analyze response" },
+  "comparison_report": "# ⚔️ Head-to-Head: ...",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_provider": "openrouter"
 }
 ```
 

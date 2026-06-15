@@ -1,0 +1,50 @@
+# LocalEdge — local container orchestration
+#
+# Secrets are NEVER committed. API keys are passed in from the host
+# environment (or an optional, git-ignored .env file in this directory).
+# Create that .env from the host shell, e.g.:
+#
+#   GOOGLE_MAPS_API_KEY=...
+#   GEMINI_API_KEY=...
+#   OPENROUTER_API_KEY=...
+#   OUTSCRAPER_API_KEY=...
+#   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=...
+#
+# Then: docker compose up --build
+#
+# Note: NEXT_PUBLIC_* values are baked into the frontend at BUILD time, so they
+# are passed as build args (not runtime environment).
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    # Optional .env in this directory (git-ignored). Won't fail if absent.
+    env_file:
+      - path: .env
+        required: false
+    # Keys forwarded from the host environment. The `${VAR:-}` form keeps the
+    # value empty (rather than erroring) when the host doesn't define it.
+    environment:
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OUTSCRAPER_API_KEY: ${OUTSCRAPER_API_KEY:-}
+      # Optional LLM routing overrides (see backend/config/__init__.py).
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-}
+      LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-}
+
+  frontend:
+    build:
+      context: ./frontend
+      # NEXT_PUBLIC_* must be present at build time to be inlined into the bundle.
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
